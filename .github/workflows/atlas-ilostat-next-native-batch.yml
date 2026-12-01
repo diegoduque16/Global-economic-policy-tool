@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'warehouse/ilostat_next_batch.py'
+      - 'warehouse/ilostat_native_extension.py'
       - 'warehouse/ilostat_private_chain.py'
       - 'tests/test_ilostat_next_batch.py'
       - 'tests/test_ilostat_private_chain.py'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'warehouse/ilostat_next_batch.py'
+      - 'warehouse/ilostat_native_extension.py'
       - 'tests/test_ilostat_next_batch.py'
       - 'warehouse/native_query_smoke.py'
       - 'tests/test_native_query_smoke.py'
@@ -150,7 +152,7 @@ jobs:
           python -m warehouse.native_query_smoke \
             --db "$RUNNER_TEMP/atlas-next-ilostat/parent.sqlite" \
             --pointer "$RUNNER_TEMP/atlas-next-ilostat/parent-pointer.json"
-      - name: Select actual archived official ILOSTAT annual tables and restore originals
+      - name: Select actual archived official ILOSTAT tables and restore originals
         shell: bash
         run: |
           set -euo pipefail
