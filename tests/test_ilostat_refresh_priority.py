@@ -1,8 +1,9 @@
 """No-network ordering tests for the existing guarded ILOSTAT bulk ingester."""
+from datetime import datetime, timezone
 import unittest
 
 from scripts.ilostat_refresh_priority import (
-    PRIORITY_LABOUR_TABLES, prioritize_official_tables,
+    PRIORITY_LABOUR_TABLES, prioritize_official_tables, skip_recent_failure,
 )
 
 
@@ -35,6 +36,18 @@ class ILOSTATRefreshPriorityTests(unittest.TestCase):
         b = prioritize_official_tables(dict(reversed(list(ids.items()))), {})
         self.assertEqual(a, b)
         self.assertEqual(set(a), set(ids))
+
+    def test_missing_source_gets_one_same_day_retry_after_cooldown(self):
+        now = datetime(2026, 11, 30, 15, tzinfo=timezone.utc)
+        failed = {"last_update": "v1", "date": "2026-11-30",
+                  "failed_utc": "2026-11-30T14:10:00+00:00"}
+        self.assertTrue(skip_recent_failure(failed, last_update="v1", archived=False, now=now))
+        failed["failed_utc"] = "2026-11-30T14:00:00+00:00"
+        self.assertFalse(skip_recent_failure(failed, last_update="v1", archived=False, now=now))
+        self.assertTrue(skip_recent_failure(failed, last_update="v1", archived=True, now=now))
+        failed["attempts_today"] = 2
+        self.assertTrue(skip_recent_failure(failed, last_update="v1", archived=False, now=now))
+        self.assertFalse(skip_recent_failure(failed, last_update="v2", archived=False, now=now))
 
     def test_untrusted_original_source_ids_rejected(self):
         with self.assertRaisesRegex(ValueError, "Invalid official"):

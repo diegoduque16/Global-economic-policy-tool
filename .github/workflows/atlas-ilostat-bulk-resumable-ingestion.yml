@@ -101,7 +101,9 @@ jobs:
               write_inventory, sha256_bytes,
           )
           from scripts.ilostat_gap_report import write_gap_report
-          from scripts.ilostat_refresh_priority import prioritize_official_tables, PRIORITY_LABOUR_TABLES
+          from scripts.ilostat_refresh_priority import (
+              prioritize_official_tables, PRIORITY_LABOUR_TABLES, skip_recent_failure,
+          )
 
           HOST = 'rplumber.ilo.org'
           TOC = 'https://rplumber.ilo.org/metadata/toc/indicator?format=.csv&lang=en'
@@ -386,11 +388,12 @@ jobs:
                       if deferred and deferred.get('last_update')==r.get('last.update') and deferred.get('max_file_mib')>=MAX_FILE//2**20:
                           oversized+=1;continue
                       recent=state['failures'].get(key, {})
-                      if recent.get('last_update')==r.get('last.update') and recent.get('date')==NOW[:10]:
+                      if skip_recent_failure(recent, last_update=r.get('last.update', ''),
+                                             archived=prior is not None, now=datetime.fromisoformat(NOW)):
                           recent_failures+=1
                           continue
                       pending.append(key)
-                  report['recent_failures_skipped_until_next_day']=recent_failures
+                  report['recent_failures_skipped_by_retry_policy']=recent_failures
                   report['unchanged_previously_verified']=already
                   report['oversized_deferred_at_current_cap']=oversized
                   report['pending_before_batch']=len(pending)
@@ -438,7 +441,14 @@ jobs:
                           save_checkpoint(state,work)
                           record.update(result='deferred_size_cap',error=str(exc)[:160])
                       except Exception as exc:
-                          state['failures'][key]={'last_update':r.get('last.update',''),'date':NOW[:10],
+                          failed_at = datetime.now(timezone.utc).isoformat()
+                          prior_failure = state['failures'].get(key, {})
+                          same_vintage_today = (prior_failure.get('date') == failed_at[:10]
+                                                and prior_failure.get('last_update') == r.get('last.update', ''))
+                          attempts_today = prior_failure.get('attempts_today', 1) + 1 if same_vintage_today else 1
+                          state['failures'][key]={'last_update':r.get('last.update',''),'date':failed_at[:10],
+                                                   'failed_utc':failed_at,
+                                                   'attempts_today':attempts_today,
                                                   'last_error':type(exc).__name__+': '+str(exc)[:120]}
                           save_checkpoint(state,work)
                           record.update(result='failed',error=type(exc).__name__+': '+str(exc)[:220])
