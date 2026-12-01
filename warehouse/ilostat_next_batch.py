@@ -35,20 +35,22 @@ ALREADY_INTEGRATED = frozenset(EXPECTED) | frozenset({
     "EMP_TOUR_SEX_OCU_NB_A",
 })
 # Verified employment and underemployment sources for the next private edition.
-PRIORITY_ANNUAL_TABLES = (
+PRIORITY_TABLES = (
     "EMP_5EMP_SEX_AGE_STE_NB_A",
+    "EMP_5EMP_SEX_AGE_STE_NB_Q",
+    "EMP_5EMP_SEX_EDU_NB_Q",
     "EMP_5EMP_SEX_EDU_NB_A",
     "EMP_XTRU_SEX_OCU_NB_A",
     "EMP_XTRU_SEX_OCU_RT_A",
 )
 MAX_TABLES = 3
-MAX_NEW_ROWS = 250_000
+MAX_NEW_ROWS = 275_000
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 
 
 def verify_selection(state: dict, table_ids: list[str], source_dir: Path,
                      *, excluded_table_ids: frozenset[str] = ALREADY_INTEGRATED) -> tuple[dict, dict]:
-    """Select real archived annual sources, with no guessed IDs or row totals."""
+    """Select real archived supported sources, with no guessed IDs or row totals."""
     downloaded = state.get("downloaded")
     if state.get("schema_version") != 1 or not isinstance(downloaded, dict):
         raise ValueError("Unknown ILOSTAT private checkpoint schema")
@@ -57,8 +59,8 @@ def verify_selection(state: dict, table_ids: list[str], source_dir: Path,
     checked, counts = {}, {}
     for table in table_ids:
         if (not isinstance(table, str) or not VALID_ID.fullmatch(table)
-                or not table.endswith("_A") or table in excluded_table_ids):
-            raise ValueError("Unapproved, nonannual or already indexed ILOSTAT table")
+                or not (table.endswith("_A") or table in PRIORITY_TABLES) or table in excluded_table_ids):
+            raise ValueError("Unapproved frequency or already indexed ILOSTAT table")
         entry = downloaded.get(table)
         if not isinstance(entry, dict) or entry.get("state") != "NATIVE_NOT_HARMONIZED":
             raise ValueError("Original ILOSTAT table not saved: " + table)
@@ -91,7 +93,7 @@ def verify_selection(state: dict, table_ids: list[str], source_dir: Path,
 
 def select_verified_tables(state: dict,
                            *, excluded_table_ids: frozenset[str] = ALREADY_INTEGRATED) -> list[str]:
-    """Choose bounded, actually archived annual labour tables by original IDs.
+    """Choose bounded, actually archived labour tables by original IDs.
 
     Uses the private checkpoint as the sole authority for IDs, row counts,
     headers and source hashes; heuristic ranking never invents series labels
@@ -103,13 +105,13 @@ def select_verified_tables(state: dict,
     options = []
     for table, entry in originals.items():
         if (not isinstance(table, str) or not VALID_ID.fullmatch(table)
-                or not table.endswith("_A") or table in excluded_table_ids
+                or not (table.endswith("_A") or table in PRIORITY_TABLES) or table in excluded_table_ids
                 or not isinstance(entry, dict)
                 or entry.get("state") != "NATIVE_NOT_HARMONIZED"):
             continue
         n = entry.get("records_validated")
         profile = entry.get("native_numeric_profile")
-        if (type(n) is not int or not 1 <= n <= 75_000
+        if (type(n) is not int or not 1 <= n <= (125_000 if table in PRIORITY_TABLES else 75_000)
                 or not isinstance(profile, dict)
                 or profile.get("records_validated") != n
                 or type(profile.get("numeric_obs_value_rows")) is not int
@@ -138,7 +140,7 @@ def select_verified_tables(state: dict,
         # Prioritize original occupation/earnings/employment/labour indicators;
         # no inferred ILO labels or unit definitions are attached.
         names = table.split("_")
-        if table in PRIORITY_ANNUAL_TABLES:
+        if table in PRIORITY_TABLES:
             priority = -1
         elif "OCU" in names:
             priority = 0
@@ -155,7 +157,7 @@ def select_verified_tables(state: dict,
         if len(chosen) == MAX_TABLES:
             break
     if not chosen:
-        raise ValueError("No eligible source-verified annual ILOSTAT batch in private checkpoint")
+        raise ValueError("No eligible source-verified ILOSTAT batch in private checkpoint")
     return chosen
 
 

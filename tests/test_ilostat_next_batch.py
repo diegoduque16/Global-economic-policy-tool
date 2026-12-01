@@ -83,6 +83,32 @@ class NextILOSTATBatchTests(unittest.TestCase):
         self.assertNotIn(prioritized, select_verified_tables(
             self.state, excluded_table_ids=frozenset({prioritized})))
 
+    def test_quarterly_import_preserves_original_period_and_year_filter(self):
+        table = "EMP_5EMP_SEX_EDU_NB_Q"
+        path = self.root / (table + ".csv.gz")
+        with gzip.open(path, "wt", newline="", encoding="utf-8") as fp:
+            writer = csv.writer(fp)
+            writer.writerow(HEADER)
+            writer.writerow(["AGO", "EMP_5EMP_SEX_EDU_NB", "BA:13951", "SEX_T",
+                             "EDU_AGGREGATE_TOTAL", "2026Q1", "9562.74", ""])
+        digest = sha256(path)
+        self.state["downloaded"][table] = dict(
+            self.entry, records_validated=1, sha256=digest,
+            native_numeric_profile=profile_native_file(path, 1),
+            remote=f"{SOURCE_BASE}/indicator-data/{table}/{table}-20261130-{digest[:16]}.csv.gz",
+        )
+        self.save_state()
+        self.assertEqual(select_verified_tables(self.state)[0], table)
+        append_next_batch(self.parent, sha256(self.parent), self.checkpoint,
+                          self.root, [table], self.output,
+                          expected_parent_rows=1, expected_parent_sources=1)
+        with sqlite3.connect(self.output) as db:
+            row = db.execute("SELECT year_text, period_text, raw_row_json FROM native_records "
+                             "WHERE geo_code='AGO' AND year_text='2026'").fetchone()
+        self.assertEqual(row[:2], ("2026", "2026Q1"))
+        self.assertEqual(json.loads(row[2])["frequency"], "quarterly")
+        self.assertEqual(json.loads(row[2])["time"], "2026Q1")
+
     def save_state(self):
         self.checkpoint.write_text(json.dumps(self.state), encoding="utf-8")
 

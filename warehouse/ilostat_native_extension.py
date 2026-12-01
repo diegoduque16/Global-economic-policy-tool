@@ -36,6 +36,11 @@ EXPECTED = {
 EXPECTED_ORIGINAL_ROWS = sum(EXPECTED.values())
 SOURCE_BASE = "onedrive:Diego/economic research database/atlas/ilostat-bulk-v1"
 OFFICIAL_API = "https://rplumber.ilo.org/data/indicator?format=.csv.gz&id="
+PERIOD_PATTERNS = {
+    "annual": re.compile(r"[12][0-9]{3}"),
+    "quarterly": re.compile(r"[12][0-9]{3}Q[1-4]"),
+}
+TABLE_FREQUENCIES = {"_A": "annual", "_Q": "quarterly"}
 NO_DIMENSIONS = {"ref_area", "time", "obs_value", "obs_status"}
 VALID_ID = re.compile(r"[A-Za-z0-9_]{4,100}\Z")
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
@@ -118,8 +123,9 @@ def append_originals(dbpath: Path, checkpoint: dict, source_dir: Path,
                     PRIMARY KEY (source_id,series_code))
             """)
             for table, n_expected in expected.items():
-                if not VALID_ID.fullmatch(table) or not table.endswith("_A"):
-                    raise ValueError("Unrecognized official annual ILOSTAT table ID")
+                frequency = TABLE_FREQUENCIES.get(table[-2:])
+                if not VALID_ID.fullmatch(table) or frequency is None:
+                    raise ValueError("Unrecognized official ILOSTAT table ID or frequency")
                 entry = verified[table]
                 gz = source_dir / (table + ".csv.gz")
                 if (not gz.is_file() or gz.is_symlink() or
@@ -138,9 +144,10 @@ def append_originals(dbpath: Path, checkpoint: dict, source_dir: Path,
                     "provider": "ILO / ILOSTAT",
                     "original_provider_table_id": table,
                     "source_original_sha256": entry["sha256"],
+                    "original_source_last_update": entry.get("last_update"),
                     "source_url": OFFICIAL_API + table,
                     "unit": "source_defined_unverified",
-                    "frequency": "annual",
+                    "frequency": frequency,
                     "original_rows": n_expected,
                     "source_release_stage": "PRIVATE_SOURCE_NATIVE_UNHARMONIZED",
                     "distinct_statistical_series_certified": False,
@@ -167,8 +174,8 @@ def append_originals(dbpath: Path, checkpoint: dict, source_dir: Path,
                         rows += 1
                         area = raw["ref_area"].strip()
                         time = raw["time"].strip()
-                        if not area or not re.fullmatch(r"[12][0-9]{3}", time):
-                            raise ValueError("Unknown or missing source annual period/geography")
+                        if not area or not PERIOD_PATTERNS[frequency].fullmatch(time):
+                            raise ValueError(f"Unknown or missing source {frequency} period/geography")
                         code, dimensions = identity(table, raw)
                         encoded = json.dumps(dimensions,sort_keys=True,
                                              ensure_ascii=False,separators=(",",":"))
@@ -193,10 +200,10 @@ def append_originals(dbpath: Path, checkpoint: dict, source_dir: Path,
                         # explain provenance and make existing Atlas UI usable.
                         source.setdefault("provider", "ILO / ILOSTAT")
                         source.setdefault("source_url", OFFICIAL_API + table)
-                        source.setdefault("frequency", "annual")
+                        source.setdefault("frequency", frequency)
                         source.setdefault("unit", "source_defined_unverified")
                         source["disaggregation"] = dimensions
-                        batch.append((source_id,rows,time,time,area,code,
+                        batch.append((source_id,rows,time[:4],time,area,code,
                                       "",value,
                                       json.dumps(source,sort_keys=True,
                                                  ensure_ascii=False,separators=(",",":"))))
