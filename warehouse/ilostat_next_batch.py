@@ -34,6 +34,13 @@ ALREADY_INTEGRATED = frozenset(EXPECTED) | frozenset({
     "EMP_5EMP_SEX_OCU_NB_A",
     "EMP_TOUR_SEX_OCU_NB_A",
 })
+# Verified employment and underemployment sources for the next private edition.
+PRIORITY_ANNUAL_TABLES = (
+    "EMP_5EMP_SEX_AGE_STE_NB_A",
+    "EMP_5EMP_SEX_EDU_NB_A",
+    "EMP_XTRU_SEX_OCU_NB_A",
+    "EMP_XTRU_SEX_OCU_RT_A",
+)
 MAX_TABLES = 3
 MAX_NEW_ROWS = 250_000
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
@@ -131,7 +138,9 @@ def select_verified_tables(state: dict,
         # Prioritize original occupation/earnings/employment/labour indicators;
         # no inferred ILO labels or unit definitions are attached.
         names = table.split("_")
-        if "OCU" in names:
+        if table in PRIORITY_ANNUAL_TABLES:
+            priority = -1
+        elif "OCU" in names:
             priority = 0
         elif table.startswith(("EMP_", "EAR_", "UNE_", "EAP_", "HOW_")):
             priority = 1

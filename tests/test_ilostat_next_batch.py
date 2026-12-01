@@ -71,6 +71,18 @@ class NextILOSTATBatchTests(unittest.TestCase):
         self.save_state()
         self.output = self.root / "next.sqlite"
 
+    def test_recovered_annual_table_is_prioritized_if_verified(self):
+        prioritized = "EMP_5EMP_SEX_EDU_NB_A"
+        occupation = "EMP_TEST_SEX_OCU_NB_A"
+        for table in (prioritized, occupation):
+            entry = dict(self.entry)
+            entry["remote"] = (SOURCE_BASE + "/indicator-data/" + table + "/" +
+                               table + "-20261130-" + entry["sha256"][:16] + ".csv.gz")
+            self.state["downloaded"][table] = entry
+        self.assertEqual(select_verified_tables(self.state)[:2], [prioritized, occupation])
+        self.assertNotIn(prioritized, select_verified_tables(
+            self.state, excluded_table_ids=frozenset({prioritized})))
+
     def save_state(self):
         self.checkpoint.write_text(json.dumps(self.state), encoding="utf-8")
 
