@@ -7,6 +7,7 @@ original byte preservation, or the SHA-verified no-loss guard.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 import re
 
 PRIORITY_LABOUR_TABLES = (
@@ -33,3 +34,18 @@ def prioritize_official_tables(toc: dict, downloaded: dict) -> list[str]:
         0 if "_GAI_" in code else (1 if code in PRIORITY_LABOUR_TABLES else 2),
         code,
     ))
+
+
+def skip_recent_failure(failure: dict, *, last_update: str, archived: bool,
+                        now: datetime) -> bool:
+    """Allow a single later same-day retry for a missing official table."""
+    if (failure.get("last_update") != last_update
+            or failure.get("date") != now.date().isoformat()):
+        return False
+    if archived or failure.get("attempts_today", 1) >= 2:
+        return True
+    failed_at = failure.get("failed_utc")
+    if failed_at is None:
+        # Older checkpoints have the UTC day only.
+        return False
+    return now - datetime.fromisoformat(failed_at) < timedelta(hours=1)
