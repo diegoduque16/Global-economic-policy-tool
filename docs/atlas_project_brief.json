@@ -858,10 +858,16 @@
       "title": "Back up all six missing ILOSTAT originals and restore full table-ID coverage",
       "description": "Production run 46543354577 verified 150 original downloads with zero failures and backed up its guarded private checkpoint. The six previously missing employment and underemployment files account for 319,525 source rows, of which 294,877 are numeric. All six production checksums matched the independently downloaded originals. At this checkpoint all 1,971 official IDs are archived, with 849 at the current vintage and 1,122 at an older vintage.",
       "evidence_url": "https://github.com/diegoduque16/Global-economic-policy-tool/actions/runs/46543354577"
+    },
+    {
+      "date": "2026-11-30",
+      "title": "Make three recovered annual ILOSTAT tables queryable in private Atlas",
+      "description": "Production added 48,331 source rows, including 45,282 finite numerical values and 3,049 retained source blanks, across EMP_5EMP_SEX_EDU_NB_A, EMP_XTRU_SEX_OCU_NB_A, EMP_XTRU_SEX_OCU_RT_A. It verified access by original table, geographic code, year and disaggregation, restored the private archive, and advanced the private edition pointer. The new SQLite edition contains 1,702,858 source-native rows across 1,003 original source identities (SQLite SHA-256 f4066fad22c07db9046b58c86031d54d17e87865a0ab223a348977f464704dac).",
+      "evidence_url": "https://github.com/diegoduque16/Global-economic-policy-tool/actions/runs/46563737556"
     }
   ],
   "next_actions": [
-    "Continue refreshing ILOSTAT originals with the guarded collector. Production run 46543354577 restored complete archive coverage for the official 1,971 table IDs: 849 current and 1,122 older. Prioritize the recovered annual employment and underemployment tables for private SQLite integration. The two quarterly tables remain in the original archive pending quarterly support in the importer.",
+    "Continue refreshing ILOSTAT originals with the guarded collector. Production run 46543354577 restored complete archive coverage for the official 1,971 table IDs: 849 current and 1,122 older. Production run 46563737556 integrated three of the four recovered annual tables. Use the next guarded private SQLite batch for EMP_5EMP_SEX_AGE_STE_NB_A. The two quarterly tables remain in the original archive pending quarterly support in the importer.",
     "The 139 Eurostat enterprise AI-adoption observations are queryable in private edition atlas-native-eurostat-ai-46085922102-1. Continue with missing adoption and occupational indicators using exact original definitions and independently verified licenses before public release.",
     "Automatic latest-edition ILOSTAT integration was confirmed in production: latest SHA-backed database 1,523,090 original rows / 994 source IDs, 18 original ILOSTAT tables integrated (runs 44664361354 and 44664616687). Continue incrementally from private pointer, without manually pinning old parents; verify every added table remains searchable by exact original source, geography, time and disaggregations before backup certification.",
     "BLS JOLTS completion: 252,710 original source-verified monthly numeric observations and 830 official BLS series added to same private SQLite attachment, production run 44171117929; new 883,118-record immutable archive restored with SHA256 ee5327c956bd8e17894f2870ae31a174a8cb088c60997555c344b5c9ea022625. No re-collection needed absent revised source vintage.",
