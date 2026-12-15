@@ -3,7 +3,7 @@
   "project": "World Economic Atlas",
   "site": "https://worldeconatlas.com",
   "updated_date": "2026-12-14",
-  "status_basis": "The last confirmed ILOSTAT edition from run 46568266497 contains 1,974,052 private source rows across 1,006 source identities, including 30 ILOSTAT tables. The six recovered tables contributed 319,525 rows with 294,877 numeric values. The separately verified Eurostat enterprise AI edition has its own release history. Public data totals are tracked independently.",
+  "status_basis": "The private Atlas database verified in run 49463387034 contains 1,978,789 original rows across 1,009 source identities, including 33 ILOSTAT tables. The Eurostat enterprise AI edition is tracked separately. Public data totals are unchanged.",
   "headline": "Finish and integrate real economic datasets, not more audit infrastructure.",
   "mission": "Build a comprehensive, reproducible, cross-country economic data foundation for future research on growth, jobs, taxation, inequality, economic policy and the transition to an AI economy. Collect source-native numerical evidence first; publish or analyze only after required checks.",
   "direction": [
@@ -42,8 +42,8 @@
     },
     {
       "label": "Verified queryable private economic attachment",
-      "value": "1,974,052",
-      "detail": "Private ILOSTAT edition from run 46568266497. Includes 30 ILOSTAT tables and 1,006 source identities overall. Counts include retained blanks."
+      "value": "1,978,789",
+      "detail": "Includes 33 ILOSTAT tables and 1,009 source identities overall. Counts include retained blanks. Verified in run 49463387034."
     },
     {
       "label": "Official ILOSTAT original source tables current-vintage",
@@ -69,10 +69,14 @@
   "workstreams": [
     {
       "name": "ILOSTAT official bulk",
-      "stage": "30 original ILOSTAT tables queryable in the verified private edition from run 46568266497.",
-      "evidence": "Production run 46543354577 verified 150 original downloads with zero failures and backed up its guarded private checkpoint. The six previously missing employment and underemployment files account for 319,525 source rows, of which 294,877 are numeric. All six production checksums matched the independently downloaded originals. At this checkpoint all 1,971 official IDs are archived, with 849 at the current vintage and 1,122 at an older vintage. Production imported EMP_5EMP_SEX_AGE_STE_NB_A, EMP_5EMP_SEX_AGE_STE_NB_Q, EMP_5EMP_SEX_EDU_NB_Q with 271,194 source rows, 249,595 finite numerical values and 21,599 retained source blanks. Original quarter codes are retained and the reference year is indexed separately. The new private attachment contains 1,974,052 source-native rows across 1,006 source identities. The archived edition passed a private restore and the latest-edition pointer advanced. SQLite SHA-256 d9dca172ea758ef480500b9d1bebd77d78f6108e182d201413b119678407d1b4.",
+      "stage": "33 original ILOSTAT tables searchable in the private database.",
+      "evidence": "Run 49463387034 added 4,737 rows from EMP_MNAO_SEX_OCU_NB_A, EMP_MFLB_SEX_OCU_NB_A and EMP_MFLC_SEX_OCU_NB_A. All three annual tables are searchable. The import preserved 4,648 numeric observations and 89 blanks. The restored archive matched SHA-256 dd2220c7c926565df306ef406109a83f4f8c2639965c2775880b31908fbc3bc5 and the private database was promoted. No quarterly tables entered this batch.",
       "next": "Refresh older source vintages and integrate verified occupation breakdowns from the latest private checkpoint. Confirm the source rows, query results and backup restore before advancing the edition.",
       "links": [
+        {
+          "label": "Occupation import and backup verification",
+          "url": "https://github.com/diegoduque16/Global-economic-policy-tool/actions/runs/49463387034"
+        },
         {
           "label": "Private import verification",
           "url": "https://github.com/diegoduque16/Global-economic-policy-tool/actions/runs/46568266497"
@@ -884,10 +888,16 @@
       "title": "Include verified quarterly occupation tables in private batch selection",
       "description": "Quarterly occupation tables can enter the existing three-table batch under the standard 75,000-row per-table limit. Offline tests cover valid and invalid quarters and exclusions. New rows count only after production verification.",
       "evidence_url": "https://github.com/diegoduque16/Global-economic-policy-tool/blob/main/warehouse/ilostat_next_batch.py"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Verify three annual ILOSTAT occupation tables in the private Atlas database",
+      "description": "Run 49463387034 added 4,737 rows from EMP_MNAO_SEX_OCU_NB_A, EMP_MFLB_SEX_OCU_NB_A and EMP_MFLC_SEX_OCU_NB_A. All three annual tables are searchable. The import preserved 4,648 numeric observations and 89 blanks. The restored archive matched SHA-256 dd2220c7c926565df306ef406109a83f4f8c2639965c2775880b31908fbc3bc5 and the private database was promoted. No quarterly tables entered this batch.",
+      "evidence_url": "https://github.com/diegoduque16/Global-economic-policy-tool/actions/runs/49463387034"
     }
   ],
   "next_actions": [
-    "Continue refreshing ILOSTAT originals with the guarded collector. Production run 46543354577 restored complete archive coverage for the official 1,971 table IDs: 849 current and 1,122 older. Production run 46563737556 integrated three of the four recovered annual tables. Runs 46563737556 and 46568266497 made all six recovered tables queryable in private SQLite. Quarterly observations retain original ILOSTAT period codes and a calendar-year filter.",
+    "Continue the guarded refresh of older ILOSTAT files and check eligible quarterly occupation tables against current archive profiles. Exclude the 33 imported tables.",
     "The 139 Eurostat enterprise AI-adoption observations are queryable in private edition atlas-native-eurostat-ai-46085922102-1. Continue with missing adoption and occupational indicators using exact original definitions and independently verified licenses before public release.",
     "Refresh older source vintages and integrate verified occupation breakdowns from the latest private checkpoint. Confirm the source rows, query results and backup restore before advancing the edition.",
     "BLS JOLTS completion: 252,710 original source-verified monthly numeric observations and 830 official BLS series added to same private SQLite attachment, production run 44171117929; new 883,118-record immutable archive restored with SHA256 ee5327c956bd8e17894f2870ae31a174a8cb088c60997555c344b5c9ea022625. No re-collection needed absent revised source vintage.",
@@ -905,9 +915,9 @@
     "After implementing material work, update the project brief with links and verified outcomes as part of the same PR, and verify the site build. If the live website cannot be checked, explicitly say deployment is unverified."
   ],
   "last_completed_improvement": {
-    "date": "2026-11-30",
-    "title": "Make the remaining annual and quarterly ILOSTAT originals queryable",
-    "notes": "Production imported EMP_5EMP_SEX_AGE_STE_NB_A, EMP_5EMP_SEX_AGE_STE_NB_Q, EMP_5EMP_SEX_EDU_NB_Q with 271,194 source rows, 249,595 finite numerical values and 21,599 retained source blanks. Original quarter codes are retained and the reference year is indexed separately. The new private attachment contains 1,974,052 source-native rows across 1,006 source identities. The archived edition passed a private restore and the latest-edition pointer advanced. SQLite SHA-256 d9dca172ea758ef480500b9d1bebd77d78f6108e182d201413b119678407d1b4.",
-    "pull_request": "https://github.com/diegoduque16/Global-economic-policy-tool/pull/107"
+    "date": "2026-12-14",
+    "title": "Verify three annual ILOSTAT occupation tables in the private Atlas database",
+    "notes": "Run 49463387034 added 4,737 rows from EMP_MNAO_SEX_OCU_NB_A, EMP_MFLB_SEX_OCU_NB_A and EMP_MFLC_SEX_OCU_NB_A. All three annual tables are searchable. The import preserved 4,648 numeric observations and 89 blanks. The restored archive matched SHA-256 dd2220c7c926565df306ef406109a83f4f8c2639965c2775880b31908fbc3bc5 and the private database was promoted. No quarterly tables entered this batch.",
+    "pull_request": "https://github.com/diegoduque16/Global-economic-policy-tool/pull/108"
   }
 }
