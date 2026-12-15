@@ -84,13 +84,31 @@ class NextILOSTATBatchTests(unittest.TestCase):
             self.state, excluded_table_ids=frozenset({prioritized})))
 
     def test_quarterly_import_preserves_original_period_and_year_filter(self):
-        table = "EMP_5EMP_SEX_EDU_NB_Q"
+        self.check_quarter("EMP_5EMP_SEX_EDU_NB_Q", "EDU_AGGREGATE_TOTAL")
+
+    def test_quarterly_occupation_round_trip(self):
+        self.check_quarter("EMP_TEST_SEX_OCU_NB_Q", "OCU_ISCO08_1")
+
+    def test_invalid_occupation_quarter_leaves_parent_untouched(self):
+        before = sha256(self.parent)
+        with self.assertRaisesRegex(ValueError, "quarterly period"):
+            self.check_quarter("EMP_TEST_SEX_OCU_NB_Q", "OCU_ISCO08_1", "2026Q5")
+        self.assertEqual(sha256(self.parent), before)
+        self.assertFalse(self.output.exists())
+
+    def test_other_quarterly_tables_stay_out_of_scope(self):
+        for table in ("EMP_TEST_SEX_AGE_NB_Q", "EMP_TEST_SEX_OCU_NB_M"):
+            entry = dict(self.entry, remote=self.entry["remote"].replace(TABLE, table))
+            self.state["downloaded"][table] = entry
+        self.assertEqual(select_verified_tables(self.state), [TABLE])
+
+    def check_quarter(self, table, classification, period="2026Q1"):
         path = self.root / (table + ".csv.gz")
         with gzip.open(path, "wt", newline="", encoding="utf-8") as fp:
             writer = csv.writer(fp)
             writer.writerow(HEADER)
-            writer.writerow(["AGO", "EMP_5EMP_SEX_EDU_NB", "BA:13951", "SEX_T",
-                             "EDU_AGGREGATE_TOTAL", "2026Q1", "9562.74", ""])
+            writer.writerow(["AGO", table[:-2], "BA:13951", "SEX_T",
+                             classification, period, "9562.74", ""])
         digest = sha256(path)
         self.state["downloaded"][table] = dict(
             self.entry, records_validated=1, sha256=digest,
@@ -99,6 +117,8 @@ class NextILOSTATBatchTests(unittest.TestCase):
         )
         self.save_state()
         self.assertEqual(select_verified_tables(self.state)[0], table)
+        self.assertNotIn(table, select_verified_tables(
+            self.state, excluded_table_ids=frozenset({table})))
         append_next_batch(self.parent, sha256(self.parent), self.checkpoint,
                           self.root, [table], self.output,
                           expected_parent_rows=1, expected_parent_sources=1)

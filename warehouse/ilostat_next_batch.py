@@ -48,6 +48,12 @@ MAX_NEW_ROWS = 275_000
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 
 
+def supported_table(table: str) -> bool:
+    """Allow annual tables, recovered tables and quarterly occupation breakdowns."""
+    return (table.endswith("_A") or table in PRIORITY_TABLES
+            or (table.endswith("_Q") and "OCU" in table.split("_")))
+
+
 def verify_selection(state: dict, table_ids: list[str], source_dir: Path,
                      *, excluded_table_ids: frozenset[str] = ALREADY_INTEGRATED) -> tuple[dict, dict]:
     """Select real archived supported sources, with no guessed IDs or row totals."""
@@ -59,7 +65,7 @@ def verify_selection(state: dict, table_ids: list[str], source_dir: Path,
     checked, counts = {}, {}
     for table in table_ids:
         if (not isinstance(table, str) or not VALID_ID.fullmatch(table)
-                or not (table.endswith("_A") or table in PRIORITY_TABLES) or table in excluded_table_ids):
+                or not supported_table(table) or table in excluded_table_ids):
             raise ValueError("Unapproved frequency or already indexed ILOSTAT table")
         entry = downloaded.get(table)
         if not isinstance(entry, dict) or entry.get("state") != "NATIVE_NOT_HARMONIZED":
@@ -105,7 +111,7 @@ def select_verified_tables(state: dict,
     options = []
     for table, entry in originals.items():
         if (not isinstance(table, str) or not VALID_ID.fullmatch(table)
-                or not (table.endswith("_A") or table in PRIORITY_TABLES) or table in excluded_table_ids
+                or not supported_table(table) or table in excluded_table_ids
                 or not isinstance(entry, dict)
                 or entry.get("state") != "NATIVE_NOT_HARMONIZED"):
             continue
